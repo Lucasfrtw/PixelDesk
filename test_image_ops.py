@@ -26,3 +26,19 @@ class Tests(unittest.TestCase):
             Image.new('RGB',(10,10)).save(src,pnginfo=meta)
             dst=convert(src,root,'PNG',100)
             with Image.open(dst) as result:self.assertNotIn('Comment',result.info)
+
+    def test_color_key_transparency(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);src=root/'key.png'
+            Image.new('RGB',(10,10),(255,0,0)).save(src,transparency=(255,0,0))
+            dst=convert(src,root,'PNG',100)
+            with Image.open(dst) as result:
+                self.assertEqual(result.convert('RGBA').getpixel((0,0))[3],0)
+
+    def test_multiframe_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);src=root/'animation.gif'
+            Image.new('RGB',(10,10),'red').save(src,save_all=True,append_images=[Image.new('RGB',(10,10),'blue')],duration=100)
+            with self.assertRaisesRegex(ValueError,'Multi-frame'):
+                convert(src,root,'PNG')
+            self.assertFalse((root/'animation.png').exists())
