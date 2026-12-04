@@ -1,16 +1,30 @@
-# PixelDesk — Batch image studio
+# PixelDesk
 
-A privacy-oriented desktop utility for preparing images for websites and online stores. Convert batches to WebP, JPEG or PNG, resize without distorting images, and control compression. Processing is local and runs in a worker thread; original files are never overwritten.
+Prepare product photos, web assets and image collections without uploading them to an external service.
 
-## Run
+## Features
+
+- Batch conversion to WebP, JPEG and PNG
+- Aspect-ratio-preserving resize, EXIF orientation correction and quality controls
+- Background processing, progress, cancellation between images and error summary
+- Collision-safe filenames; original files are never overwritten
+- Rebuilds pixel buffers before saving to avoid carrying source metadata
+
+## Run on Windows
+
 Python 3.11+ with Tkinter.
-```sh
+
+```powershell
 python -m pip install -r requirements.txt
 python app.py
+```
+
+Choose images, output settings and a destination. For transparency in JPEG output, the application composites on white. Cancellation finishes the active image and skips the remaining batch.
+
+## Test
+
+```sh
 python -m unittest discover -v
 ```
 
-Choose images, output format, maximum dimension and quality, then select a destination folder. JPEG conversion composites transparency on white. EXIF orientation is applied and metadata is not intentionally copied.
-
-## Scope
-Independent, AI-assisted portfolio demonstration. Core conversion tests are included; Windows packaging and end-to-end GUI testing are pending.
+Core conversion tests cover resizing, alpha, output collisions, invalid settings and PNG metadata removal. Desktop packaging and Windows GUI validation are not yet verified. Independent portfolio project.

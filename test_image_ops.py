@@ -18,3 +18,11 @@ class Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);src=root/'image.png';Image.new('RGBA',(20,10)).save(src);dst=convert(src,root,'PNG',100)
             with Image.open(dst) as result:self.assertEqual(result.size,(20,10));self.assertEqual(result.mode,'RGBA')
+
+    def test_metadata_removed(self):
+        with tempfile.TemporaryDirectory() as d:
+            from PIL.PngImagePlugin import PngInfo
+            root=Path(d);src=root/'private.png';meta=PngInfo();meta.add_text('Comment','private value')
+            Image.new('RGB',(10,10)).save(src,pnginfo=meta)
+            dst=convert(src,root,'PNG',100)
+            with Image.open(dst) as result:self.assertNotIn('Comment',result.info)

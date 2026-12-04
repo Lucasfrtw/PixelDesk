@@ -1,4 +1,3 @@
-"""Local image conversion with aspect-ratio preservation and collision-safe names."""
 from pathlib import Path
 from PIL import Image, ImageOps
 
@@ -14,6 +13,9 @@ def convert(source: Path, output: Path, fmt: str='WEBP', max_side: int=1600, qua
         if fmt=='JPEG':
             rgba=image.convert('RGBA'); background=Image.new('RGB',rgba.size,'white');background.paste(rgba,mask=rgba.getchannel('A'));image=background
         elif image.mode not in ('RGB','RGBA','L'): image=image.convert('RGBA')
+        sanitized=Image.new(image.mode,image.size)
+        sanitized.paste(image)
+        image=sanitized
         for i in range(10000):
             target=output/(source.stem+(f'-{i}' if i else '')+FORMATS[fmt])
             try: handle=target.open('xb')

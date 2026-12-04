@@ -1,14 +1,14 @@
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
-from threading import Thread
+from threading import Thread, Event
 from queue import Queue, Empty
 from image_ops import convert
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__();self.title('PixelDesk | Batch Image Studio');self.geometry('720x560');self.minsize(580,480)
-        self.configure(bg='#121722');self.paths=[];self.results=Queue();self.busy=False
+        self.configure(bg='#121722');self.paths=[];self.results=Queue();self.busy=False;self.cancel_event=Event()
         style=ttk.Style(self);style.theme_use('clam');style.configure('TFrame',background='#121722');style.configure('TLabel',background='#121722',foreground='#e7edf8');style.configure('TButton',padding=9);style.configure('Title.TLabel',font=('Segoe UI',24,'bold'));style.configure('Sub.TLabel',foreground='#aab8d0')
         frame=ttk.Frame(self,padding=24);frame.pack(fill='both',expand=True)
         ttk.Label(frame,text='PixelDesk',style='Title.TLabel').pack(anchor='w');ttk.Label(frame,text='Batch resize and convert images. Everything stays on your device.',style='Sub.TLabel',wraplength=620).pack(anchor='w',pady=(0,20))
@@ -18,7 +18,7 @@ class App(tk.Tk):
         for label,var,values in [('Format',self.format,['WEBP','JPEG','PNG']),('Max side (px)',self.side,None),('Quality',self.quality,None)]:
             box=ttk.Frame(opts);box.pack(side='left',fill='x',expand=True,padx=(0,8));ttk.Label(box,text=label).pack(anchor='w');widget=ttk.Combobox(box,textvariable=var,values=values,state='readonly',width=12) if values else ttk.Entry(box,textvariable=var,width=12);widget.pack(fill='x')
         self.progress=ttk.Progressbar(frame,mode='determinate');self.progress.pack(fill='x',pady=5)
-        self.status=tk.StringVar(value='Ready');ttk.Label(frame,textvariable=self.status,wraplength=640).pack(anchor='w',pady=10);self.run=ttk.Button(frame,text='Choose destination & convert',command=self.start);self.run.pack(fill='x');self.after(100,self.poll)
+        self.status=tk.StringVar(value='Ready');ttk.Label(frame,textvariable=self.status,wraplength=640).pack(anchor='w',pady=10);self.run=ttk.Button(frame,text='Choose destination & convert',command=self.start);self.run.pack(fill='x');self.cancel=ttk.Button(frame,text='Cancel remaining images',command=self.cancel_event.set);self.cancel.pack(fill='x',pady=(8,0));self.cancel.state(['disabled']);self.protocol('WM_DELETE_WINDOW',self.close_window);self.after(100,self.poll)
     def pick(self):
         for name in filedialog.askopenfilenames(filetypes=[('Images','*.jpg *.jpeg *.png *.webp *.bmp *.tif *.tiff'),('All files','*.*')]):
             path=Path(name)
@@ -32,17 +32,23 @@ class App(tk.Tk):
         except ValueError:return messagebox.showerror('Invalid settings','Use max side 1–8192 and quality 1–100.')
         dest=filedialog.askdirectory()
         if not dest:return
-        self.busy=True
+        self.busy=True;self.cancel_event.clear();self.cancel.state(['!disabled'])
         for w in (self.add,self.clear,self.run):w.state(['disabled'])
         paths=list(self.paths);self.status.set('Converting...');self.progress['maximum']=len(paths);self.progress['value']=0
         def worker():
-            failures=[]
+            failures=[];processed=0
             for i,path in enumerate(paths,1):
+                if self.cancel_event.is_set():break
+                processed=i
                 try:convert(path,Path(dest),fmt,side,quality)
                 except Exception as exc:failures.append(f'{path.name}: {exc}')
                 self.results.put(('progress',(i,f'Processed {i}/{len(paths)}')))
-            self.results.put(('done',(len(paths)-len(failures),failures)))
+            self.results.put(('done',(processed-len(failures),failures,len(paths)-processed)))
         Thread(target=worker,daemon=True).start()
+    def close_window(self):
+        if self.busy:
+            self.cancel_event.set();self.status.set('Finishing current image before closing...');return
+        self.destroy()
     def poll(self):
         try:
             while True:
@@ -50,7 +56,7 @@ class App(tk.Tk):
                 if kind=='progress':
                     count,label=data;self.progress['value']=count;self.status.set(label)
                 else:
-                    count,failures=data;self.status.set(f'{count} converted · {len(failures)} failed');self.busy=False
+                    count,failures,skipped=data;self.status.set(f'{count} converted · {len(failures)} failed · {skipped} skipped');self.busy=False;self.cancel.state(['disabled'])
                     for w in (self.add,self.clear,self.run):w.state(['!disabled'])
                     if failures:messagebox.showwarning('Conversion report','\n'.join(failures[:10]) + (f'\n…and {len(failures)-10} more' if len(failures)>10 else ''))
         except Empty:pass
