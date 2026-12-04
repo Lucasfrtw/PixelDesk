@@ -8,7 +8,11 @@ def convert(source: Path, output: Path, fmt: str='WEBP', max_side: int=1600, qua
         raise ValueError('Invalid output settings')
     output.mkdir(parents=True,exist_ok=True)
     with Image.open(source) as original:
+        if getattr(original,'n_frames',1)!=1:
+            raise ValueError('Multi-frame images are not supported; select a single-frame image.')
         image=ImageOps.exif_transpose(original)
+        if 'transparency' in image.info:
+            image=image.convert('RGBA')
         image.thumbnail((max_side,max_side),Image.Resampling.LANCZOS)
         if fmt=='JPEG':
             rgba=image.convert('RGBA'); background=Image.new('RGB',rgba.size,'white');background.paste(rgba,mask=rgba.getchannel('A'));image=background
