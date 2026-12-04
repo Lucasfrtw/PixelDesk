@@ -8,7 +8,7 @@ from image_ops import convert
 class App(tk.Tk):
     def __init__(self):
         super().__init__();self.title('PixelDesk | Batch Image Studio');self.geometry('720x560');self.minsize(580,480)
-        self.configure(bg='#121722');self.paths=[];self.results=Queue();self.busy=False;self.cancel_event=Event()
+        self.configure(bg='#121722');self.paths=[];self.results=Queue();self.busy=False;self.cancel_event=Event();self.closing=False
         style=ttk.Style(self);style.theme_use('clam');style.configure('TFrame',background='#121722');style.configure('TLabel',background='#121722',foreground='#e7edf8');style.configure('TButton',padding=9);style.configure('Title.TLabel',font=('Segoe UI',24,'bold'));style.configure('Sub.TLabel',foreground='#aab8d0')
         frame=ttk.Frame(self,padding=24);frame.pack(fill='both',expand=True)
         ttk.Label(frame,text='PixelDesk',style='Title.TLabel').pack(anchor='w');ttk.Label(frame,text='Batch resize and convert images. Everything stays on your device.',style='Sub.TLabel',wraplength=620).pack(anchor='w',pady=(0,20))
@@ -47,7 +47,7 @@ class App(tk.Tk):
         Thread(target=worker,daemon=True).start()
     def close_window(self):
         if self.busy:
-            self.cancel_event.set();self.status.set('Finishing current image before closing...');return
+            self.closing=True;self.cancel_event.set();self.status.set('Finishing current image before closing...');return
         self.destroy()
     def poll(self):
         try:
@@ -58,6 +58,7 @@ class App(tk.Tk):
                 else:
                     count,failures,skipped=data;self.status.set(f'{count} converted · {len(failures)} failed · {skipped} skipped');self.busy=False;self.cancel.state(['disabled'])
                     for w in (self.add,self.clear,self.run):w.state(['!disabled'])
+                    if self.closing:self.destroy();return
                     if failures:messagebox.showwarning('Conversion report','\n'.join(failures[:10]) + (f'\n…and {len(failures)-10} more' if len(failures)>10 else ''))
         except Empty:pass
         self.after(100,self.poll)

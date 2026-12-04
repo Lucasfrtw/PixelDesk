@@ -28,3 +28,7 @@ python -m unittest discover -v
 ```
 
 Core conversion tests cover resizing, alpha, output collisions, invalid settings and PNG metadata removal. Desktop packaging and Windows GUI validation are not yet verified. Independent portfolio project.
+
+## Windows executable
+
+The Windows desktop build workflow packages the application using PyInstaller. Download the build artifact from a successful workflow run under the Actions tab. The executable is unsigned; packaging does not establish that it has been tested on an end-user Windows desktop.
