@@ -1,5 +1,7 @@
 # PixelDesk
 
+![PixelDesk — project workflow](assets/overview.svg)
+
 Prepare product photos, web assets and image collections without uploading them to an external service.
 
 ## Features
