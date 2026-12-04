@@ -24,6 +24,8 @@ python app.py
 
 Choose images, output settings and a destination. For transparency in JPEG output, the application composites on white. Cancellation finishes the active image and skips the remaining batch.
 
+Multi-frame images are rejected rather than silently discarding frames. Color-key transparency is preserved in PNG and WebP.
+
 ## Test
 
 ```sh
