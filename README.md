@@ -8,6 +8,7 @@ Prepare product photos, web assets and image collections without uploading them 
 
 - Batch conversion to WebP, JPEG and PNG
 - Aspect-ratio-preserving resize, EXIF orientation correction and quality controls
+- Image preview with original dimensions, conversion presets and selected-file removal
 - Background processing, progress, cancellation between images and error summary
 - Collision-safe filenames; original files are never overwritten
 - Rebuilds pixel buffers before saving to avoid carrying source metadata
